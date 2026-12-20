@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id                   String               @id @default(uuid())
+  email                String               @unique
+  name                 String?
+  role                 Role                 @default(USER)
+  passwordHash         String?
+  googleId             String?              @unique
+  refreshTokenHash     String?
+  totalPoints          Int                  @default(0)
+  currentQuestionIndex Int                  @default(0)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  hintsData            UserHintsData[]
+  userAnswers          UserQuestionAnswer[]
+
+  @@index([googleId])
+}
+
+model Question {
+  id             Int                  @id @default(autoincrement())
+  name           String
+  imageUrl       String?
+  points         Int
+  maxPoints      Int
+  correctAnswer  String               @default("answer")
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  firstUserVisit DateTime?
+  hints          Hint[]
+  hintsData      UserHintsData[]
+  userAnswers    UserQuestionAnswer[]
+
+  @@index([name])
+}
+
+model Hint {
+  id         Int       @id @default(autoincrement())
+  number     Int
+  questionId Int
+  hintText   String    @default("")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now())
+  usedAt     DateTime?
+  question   Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, number])
+}
+
+model UserHintsData {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  questionId Int
+  hint1Used  Boolean  @default(false)
+  hint2Used  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserQuestionAnswer {
+  id            Int      @id @default(autoincrement())
+  userId        String
+  questionId    Int
+  submittedText String
+  isCorrect     Boolean
+  awardedPoints Int
+  usedHint1     Boolean  @default(false)
+  usedHint2     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  question      Question @relation(fields: [questionId], references: [id])
+  user          User     @relation(fields: [userId], references: [id])
+
+  @@index([questionId])
+}
